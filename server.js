@@ -5,31 +5,34 @@ require('dotenv').config();
 
 const app = express();
 
-// Allow requests from any origin (Vercel, localhost, etc.)
-app.use(cors());
+// --- CORS CONFIGURATION (Crucial for Vercel) ---
+// Allow your specific Vercel domain
+app.use(cors({
+  origin: ['https://medassist-ai-luch.vercel.app', 'http://localhost:3000'],
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 app.use(express.json());
 
 // --- SUPABASE CONFIGURATION ---
-// Use environment variables for deployment, fallback to local strings if needed
 const supabaseUrl = process.env.SUPABASE_URL || 'https://iaomeesaaemjntqcnhtz.supabase.co';
 const supabaseKey = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlhb21lZXNhYWVtam50cWNuaHR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUwODc4MzEsImV4cCI6MjExMDY2MzgzMX0.2G_uEqTNQi6k6o5INFuGTcRydIi5eP1twJVll_i3jZg';
-
-
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
-// 1. ROOT ROUTE (To test if the server is alive)
+// 1. ROOT ROUTE
 app.get('/', (req, res) => {
   res.json({ status: 'ok', message: 'MedAssist RAG backend is running perfectly!' });
 });
 
-// 2. TEST ROUTE (To test if the API path works)
+// 2. TEST ROUTE
 app.get('/api/test', (req, res) => {
   res.json({ message: 'The /api/test route is working.' });
 });
 
-// 3. THE CHAT ROUTE (Must be POST)
+// 3. THE CHAT ROUTE
 app.post('/api/chat', async (req, res) => {
   console.log("Received a chat request!");
   
@@ -42,7 +45,7 @@ app.post('/api/chat', async (req, res) => {
       return res.status(500).json({ error: 'GEMINI_API_KEY not configured on server.' });
     }
 
-    // Step 1: Turn the user's question into an embedding
+    // Step 1: Generate embedding
     const embedRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -61,7 +64,7 @@ app.post('/api/chat', async (req, res) => {
     }
     const queryEmbedding = embedData.embedding.values;
 
-    // Step 2: Search the database for relevant document chunks
+    // Step 2: Search Supabase
     const { data: documents, error } = await supabase.rpc('match_medical_documents', {
       query_embedding: queryEmbedding,
       match_threshold: 0.3,
@@ -73,13 +76,13 @@ app.post('/api/chat', async (req, res) => {
       return res.status(500).json({ error: 'Database search failed.' });
     }
 
-    // Step 3: Build the context string
+    // Step 3: Build context
     let contextText = "No specific medical documents found for this query.";
     if (documents && documents.length > 0) {
       contextText = documents.map(doc => doc.content).join("\n\n---\n\n");
     }
 
-    // Step 4: Construct the system prompt
+    // Step 4: System Prompt
     const systemPrompt = `You are MediAssist AI, a helpful medical assistant. 
 Use the following context from verified medical documents to answer the user's question. 
 If the answer is not in the context, use your general knowledge but clearly state that it is general advice.
@@ -88,7 +91,7 @@ Always remind the user to consult a real doctor for diagnosis.
 CONTEXT:
 ${contextText}`;
 
-    // Step 5: Build the conversation history
+    // Step 5: Build history
     const contents = [];
     if (history && history.length) {
       history.forEach((msg) => {
@@ -99,10 +102,9 @@ ${contextText}`;
       });
     }
     
-    // Add the system prompt and the current user question
     contents.push({ role: 'user', parts: [{ text: `${systemPrompt}\n\nUser Question: ${message}` }] });
 
-    // Step 6: Send to Gemini
+    // Step 6: Call Gemini
     const response = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
       {
@@ -128,7 +130,6 @@ ${contextText}`;
       return res.status(500).json({ error: 'No response from Gemini.' });
     }
 
-    // Remove asterisks
     reply = reply.replace(/\*/g, '');
 
     console.log("Successfully generated reply.");
@@ -140,7 +141,6 @@ ${contextText}`;
   }
 });
 
-// CRITICAL: Use process.env.PORT for Railway deployment
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`MedAssist RAG backend running on port ${PORT}`);
