@@ -1,0 +1,54 @@
+.tab-btn {
+  padding: 12px 30px;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border-radius: 8px 8px 0 0;
+}
+
+.tab-btn:hover {
+  color: #0d9488;
+  background: #f0fdfa;
+}
+
+.tab-btn.active {
+  color: #0d9488;
+  border-bottom-color: #0d9488;
+  background: #f0fdfa;
+}
+/* --- Print Styles --- */
+@media print {
+  /* Hide everything by default */
+  body * {
+    visibility: hidden;
+  }
+  
+  /* Show only the printable area */
+  .printable-area, .printable-area * {
+    visibility: visible;
+  }
+
+  /* Reset positioning for printing */
+  .printable-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+
+  /* Hide the navbar, footer, and buttons */
+  nav, footer, .no-print {
+    display: none !important;
+  }
+
+  /* Ensure cards don't break across pages nicely */
+  .card {
+    box-shadow: none;
+    border: 1px solid #ccc;
+  }
+}
