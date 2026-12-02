@@ -30,7 +30,12 @@ const ChatBot = () => {
     setLoading(true);
 
     try {
-      const res = await fetch('/api/chat', {
+      // ---medassist-ai-production-cf6c4c5d.up.railway.app
+      // Replace the URL below with the one Railway gave you. 
+      // Make sure it ends with /api/chat (no trailing slashes before it).
+      const backendUrl = 'https://YOUR-RAILWAY-URL.up.railway.app/api/chat'; 
+      
+      const res = await fetch(backendUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: trimmed, history: historyForApi })
@@ -44,7 +49,7 @@ const ChatBot = () => {
       const data = await res.json();
       setMessages((prev) => [...prev, { sender: 'bot', text: data.reply }]);
     } catch (err) {
-      setError(err.message || 'Could not reach the AI. Check your terminal.');
+      setError(err.message || 'Could not reach the AI. Is the backend running?');
     } finally {
       setLoading(false);
     }
