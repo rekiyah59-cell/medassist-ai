@@ -5,16 +5,27 @@ require('dotenv').config();
 
 const app = express();
 
-// --- CORS CONFIGURATION ---
-// This allows your Vercel frontend and local development to talk to the backend.
+// --- BULLETPROOF CORS (MUST BE FIRST) ---
+// This manually sets the header for EVERY request, bypassing any library issues.
+app.use((req, res, next) => {
+  // Allow your Vercel frontend
+  res.setHeader('Access-Control-Allow-Origin', 'https://medassist-ai-luch.vercel.app');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, DELETE');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  
+  // Handle preflight requests immediately
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
+// Still use the cors library as a backup
 app.use(cors({
   origin: ['https://medassist-ai-luch.vercel.app', 'http://localhost:3000'],
   methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-
-// Explicitly handle all OPTIONS preflight requests
-app.options('*', cors());
 
 app.use(express.json());
 
@@ -144,7 +155,6 @@ ${contextText}`;
   }
 });
 
-// CRITICAL: Use process.env.PORT for Railway deployment
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`MedAssist RAG backend running on port ${PORT}`);
