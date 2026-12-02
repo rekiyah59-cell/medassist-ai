@@ -30,10 +30,8 @@ const ChatBot = () => {
     setLoading(true);
 
     try {
-      // ---medassist-ai-production-cf6c4c5d.up.railway.app
-      // Replace the URL below with the one Railway gave you. 
-      // Make sure it ends with /api/chat (no trailing slashes before it).
-      const backendUrl = 'https://YOUR-RAILWAY-URL.up.railway.app/api/chat'; 
+      // YOUR ACTUAL RAILWAY URL IS NOW PLACED HERE
+      const backendUrl = 'https://medassist-ai-production-cf6c4c5d.up.railway.app/api/chat'; 
       
       const res = await fetch(backendUrl, {
         method: 'POST',
